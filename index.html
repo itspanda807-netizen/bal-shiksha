@@ -76,6 +76,7 @@ select { font-size: 16px; padding: 8px; border-radius: 10px; border: 1px solid #
 </main>
 
 <script src="extra-topics.js"></script>
+<script src="extra-topics2.js"></script>
 <script>
 // ---------- UI TEXT ----------
 const UI = {
@@ -179,6 +180,7 @@ const TOPICS = {
 };
 
 for (const l of ["hi", "en", "mr"]) TOPICS[l] = TOPICS[l].concat(EXTRA_TOPICS[l]);
+for (const l of ["hi", "en", "mr"]) TOPICS[l] = TOPICS[l].concat(EXTRA2_TOPICS[l]);
 const LANG_KEY = "balShikshaLang";
 let lang = "hi";
 try { lang = localStorage.getItem(LANG_KEY) || "hi"; } catch (e) {}
@@ -251,6 +253,8 @@ let current = null, qIndex = 0, correctCount = 0;
 
 function openTopic(i) {
   current = TOPICS[lang][i];
+  if (current.panels) return openComic(current);
+  if (current.items) return openGrid(current);
   const t = T();
   show("topic");
   document.getElementById("quizCard").classList.add("hidden");
