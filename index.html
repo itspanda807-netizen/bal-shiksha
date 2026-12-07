@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bal Shiksha</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff7a59">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Noto Sans Devanagari", sans-serif; background: #fff7e6; color: #333; min-height: 100vh; }
+header { background: #ff7a59; color: #fff; padding: 14px; text-align: center; font-size: 22px; font-weight: bold; }
+main { padding: 16px; max-width: 520px; margin: 0 auto; }
+.card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.topic { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.topic h3 { margin: 0 0 4px; font-size: 18px; }
+.topic small { color: #777; }
+.btn { background: #4caf50; color: #fff; border: none; border-radius: 12px; padding: 12px 18px; font-size: 16px; cursor: pointer; margin: 4px 4px 4px 0; }
+.btn.alt { background: #3d8bfd; }
+.btn.gray { background: #999; }
+.opt { display: block; width: 100%; text-align: left; background: #f3f8ff; border: 2px solid #cfe0ff; border-radius: 12px; padding: 12px; font-size: 18px; margin: 8px 0; cursor: pointer; }
+.opt.right { background: #d4f8d4; border-color: #4caf50; }
+.opt.wrong { background: #ffd6d6; border-color: #e57373; }
+.feedback { font-size: 17px; min-height: 26px; text-align: center; font-weight: bold; }
+.stars { font-size: 30px; text-align: center; }
+.hidden { display: none; }
+.bar { height: 10px; background: #eee; border-radius: 6px; overflow: hidden; }
+.bar div { height: 100%; background: #4caf50; width: 0%; }
+.note { font-size: 13px; color: #888; text-align: center; margin-top: 16px; }
+select { font-size: 16px; padding: 8px; border-radius: 10px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<header id="appTitle">Bal Shiksha</header>
+<main>
+
+<section id="home">
+  <div class="card">
+    <label for="langSel" id="langLabel">Bhasha</label>
+    <select id="langSel" onchange="setLang(this.value)">
+      <option value="hi">हिंदी</option>
+      <option value="en">English</option>
+      <option value="mr">मराठी</option>
+    </select>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0" id="todayTitle"></h3>
+    <div class="bar"><div id="overallBar"></div></div>
+    <p id="overallText" style="font-size:14px;color:#555"></p>
+  </div>
+  <div id="topicList"></div>
+  <div class="card" style="text-align:center">
+    <button class="btn gray" id="parentBtn" onclick="showParent()"></button>
+  </div>
+  <p class="note" id="privacyNote"></p>
+</section>
+
+<section id="topic" class="hidden">
+  <button class="btn gray" id="backBtn" onclick="goHome()"></button>
+  <div class="card" id="lessonCard"></div>
+  <div class="card hidden" id="quizCard"></div>
+  <div class="card hidden" id="resultCard"></div>
+</section>
+
+<section id="parent" class="hidden">
+  <button class="btn gray" onclick="goHome()" id="backBtn2"></button>
+  <div class="card" id="parentCard"></div>
+  <div class="card" style="text-align:center">
+    <button class="btn" style="background:#e57373" id="resetBtn" onclick="resetProgress()"></button>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ---------- UI TEXT ----------
+const UI = {
+  hi: { title: "Bal Shiksha", lang: "hi-IN", today: "Aaj ka safar", done: "topics poore hue", parent: "Parent Panel",
+        privacy: "Bachhon ka koi data bahar nahi bheja jaata. Sab kuch is phone mein rehta hai.",
+        back: "← Wapas", listen: "🔊 Sunao", startQuiz: "Quiz shuru karo ➜", next: "Aage ➜", result: "Result dekho",
+        again: "Dobara padho", home: "Home", q: "Sawal", of: "/", correct: "sahi jawab", passOk: "Shabash! Topic poora hua 🎉",
+        tryAgain: "Ek baar aur try karo 💪", cheers: ["Shabash!", "Bahut badhiya!", "Tum to champion ho!", "Wah, kamaal!"],
+        wrong: "Koi baat nahi, phir se koshish karo!", pTitle: "Bachhe ki progress", notStarted: "abhi shuru nahi hua",
+        redo: "(dobara karein)", hint: "Sujhav: jo topic kamzor lage, use bachhe ke saath phir se padhein.",
+        reset: "Progress reset karein", confirmReset: "Kya sach mein sara progress mitana hai?" },
+  en: { title: "Bal Shiksha", lang: "en-IN", today: "Today's journey", done: "topics completed", parent: "Parent Panel",
+        privacy: "No child data is sent anywhere. Everything stays on this phone.",
+        back: "← Back", listen: "🔊 Listen", startQuiz: "Start quiz ➜", next: "Next ➜", result: "See result",
+        again: "Read again", home: "Home", q: "Question", of: "/", correct: "correct", passOk: "Well done! Topic complete 🎉",
+        tryAgain: "Try once more 💪", cheers: ["Well done!", "Excellent!", "You are a champion!", "Wow, great!"],
+        wrong: "No worries, try again!", pTitle: "Child's progress", notStarted: "not started yet",
+        redo: "(practise again)", hint: "Tip: practise any weak topic together with your child.",
+        reset: "Reset progress", confirmReset: "Really erase all progress?" },
+  mr: { title: "बाल शिक्षण", lang: "mr-IN", today: "आजचा प्रवास", done: "धडे पूर्ण", parent: "पालक पॅनल",
+        privacy: "मुलांचा कोणताही डेटा बाहेर पाठवला जात नाही. सर्व काही या फोनमध्येच राहते.",
+        back: "← मागे", listen: "🔊 ऐका", startQuiz: "क्विझ सुरू करा ➜", next: "पुढे ➜", result: "निकाल पहा",
+        again: "पुन्हा वाचा", home: "मुख्यपृष्ठ", q: "प्रश्न", of: "/", correct: "बरोबर", passOk: "शाबास! धडा पूर्ण झाला 🎉",
+        tryAgain: "अजून एकदा प्रयत्न करा 💪", cheers: ["शाबास!", "खूप छान!", "तू चॅम्पियन आहेस!", "वा, कमाल!"],
+        wrong: "काही हरकत नाही, पुन्हा प्रयत्न करा!", pTitle: "मुलाची प्रगती", notStarted: "अजून सुरू झाले नाही",
+        redo: "(पुन्हा सराव करा)", hint: "सूचना: जो धडा कठीण वाटेल, तो मुलासोबत पुन्हा सराव करा.",
+        reset: "प्रगती रीसेट करा", confirmReset: "खरंच सर्व प्रगती पुसायची आहे का?" }
+};
+
+// ---------- CONTENT: Nursery to Class 2 ----------
+const TOPICS = {
+  hi: [
+    { id: "swar", title: "हिंदी स्वर", subtitle: "अ से औ तक",
+      lesson: "स्वर वो अक्षर हैं जिन्हें बोलने में कोई रुकावट नहीं होती. जैसे अ से अनार, आ से आम, इ से इमली.",
+      story: "एक बार सारे स्वर एक घर में मिले. अ ने कहा, मैं सबसे पहले आता हूँ. आ मुस्कुराया और बोला, और मैं आम के साथ आता हूँ.",
+      quiz: [
+        { q: "‘अ’ से कौन सा शब्द शुरू होता है?", o: ["अनार", "कमल", "पेड़"], a: 0 },
+        { q: "‘आ’ से कौन सा शब्द शुरू होता है?", o: ["इमली", "आम", "गेंद"], a: 1 },
+        { q: "‘इ’ से कौन सा शब्द शुरू होता है?", o: ["इमली", "नल", "मछली"], a: 0 } ] },
+    { id: "ginti", title: "गिनती 1 से 5", subtitle: "उंगलियों से गिनो",
+      lesson: "एक, दो, तीन, चार, पाँच. एक हाथ में पाँच उंगलियाँ होती हैं. एक-एक करके गिनो.",
+      story: "एक छोटी बिल्ली को 5 मछलियाँ मिलीं. उसने एक-एक करके गिना: एक, दो, तीन, चार, पाँच.",
+      quiz: [
+        { q: "एक हाथ में कितनी उंगलियाँ होती हैं?", o: ["3", "5", "7"], a: 1 },
+        { q: "1 के बाद कौन सा नंबर आता है?", o: ["3", "2", "5"], a: 1 },
+        { q: "4 के बाद कौन सा नंबर आता है?", o: ["6", "5", "4"], a: 1 } ] },
+    { id: "janwar", title: "जानवर", subtitle: "हमारे प्यारे दोस्त",
+      lesson: "गाय दूध देती है, कुत्ता घर की रखवाली करता है, और मछली पानी में तैरती है.",
+      story: "एक गाँव में गाय, कुत्ता और मछली रहते थे. गाय ने दूध दिया, कुत्ते ने घर संभाला, और मछली ने सबको तैरना सिखाया.",
+      quiz: [
+        { q: "दूध कौन देता है?", o: ["गाय", "मछली", "कुत्ता"], a: 0 },
+        { q: "घर की रखवाली कौन करता है?", o: ["गाय", "कुत्ता", "मछली"], a: 1 },
+        { q: "पानी में कौन तैरता है?", o: ["कुत्ता", "गाय", "मछली"], a: 2 } ] }
+  ],
+  en: [
+    { id: "swar", title: "Vowels", subtitle: "A, E, I, O, U",
+      lesson: "Vowels are letters A, E, I, O, U. Say each sound slowly: a, e, i, o, u.",
+      story: "Five friends called A, E, I, O and U lived in one house. Each one loved to sing a different sound in the morning.",
+      quiz: [
+        { q: "Which of these is a vowel?", o: ["B", "E", "K"], a: 1 },
+        { q: "A is for ...?", o: ["Apple", "Ball", "Cat"], a: 0 },
+        { q: "I is for ...?", o: ["Umbrella", "Igloo", "Orange"], a: 1 } ] },
+    { id: "ginti", title: "Counting 1 to 5", subtitle: "Count on your fingers",
+      lesson: "One, two, three, four, five. Hold up your fingers one by one. A hand has five fingers.",
+      story: "A little cat got five fish. She counted them one by one: one, two, three, four, five.",
+      quiz: [
+        { q: "How many fingers are on one hand?", o: ["3", "5", "7"], a: 1 },
+        { q: "What comes after 1?", o: ["3", "2", "5"], a: 1 },
+        { q: "What comes after 4?", o: ["6", "5", "4"], a: 1 } ] },
+    { id: "janwar", title: "Animals", subtitle: "Our friends in nature",
+      lesson: "A cow gives milk, a dog guards the house, and a fish swims in water.",
+      story: "In a village lived a cow, a dog and a fish. The cow gave milk, the dog guarded the home, and the fish taught everyone to swim.",
+      quiz: [
+        { q: "Who gives us milk?", o: ["Cow", "Fish", "Dog"], a: 0 },
+        { q: "Who guards the house?", o: ["Cow", "Dog", "Fish"], a: 1 },
+        { q: "Who swims in water?", o: ["Dog", "Cow", "Fish"], a: 2 } ] }
+  ],
+  mr: [
+    { id: "swar", title: "मराठी स्वर", subtitle: "अ पासून औ पर्यंत",
+      lesson: "स्वर म्हणजे असे अक्षर ज्याचा उच्चार करताना कोणताही अडथळा येत नाही. जसे अ वरून अननस, आ वरून आंबा, इ वरून इमली.",
+      story: "एका घरात सगळे स्वर भेटले. अ म्हणाला, मी सर्वात आधी येतो. आ हसला आणि म्हणाला, मी आंब्यासोबत येतो.",
+      quiz: [
+        { q: "‘अ’ वरून कोणता शब्द सुरू होतो?", o: ["अननस", "कमळ", "झाड"], a: 0 },
+        { q: "‘आ’ वरून कोणता शब्द सुरू होतो?", o: ["इमली", "आंबा", "चेंडू"], a: 1 },
+        { q: "‘इ’ वरून कोणता शब्द सुरू होतो?", o: ["इमली", "नळ", "मासा"], a: 0 } ] },
+    { id: "ginti", title: "१ ते ५ अंक", subtitle: "बोटांवर मोजा",
+      lesson: "एक, दोन, तीन, चार, पाच. एका हातात पाच बोटं असतात. एक-एक करून मोजा.",
+      story: "एका छोट्या मांजरीला पाच मासे मिळाले. तिने एक-एक करून मोजले: एक, दोन, तीन, चार, पाच.",
+      quiz: [
+        { q: "एका हातात किती बोटं असतात?", o: ["३", "५", "७"], a: 1 },
+        { q: "१ नंतर कोणता अंक येतो?", o: ["३", "२", "५"], a: 1 },
+        { q: "४ नंतर कोणता अंक येतो?", o: ["६", "५", "४"], a: 1 } ] },
+    { id: "janwar", title: "प्राणी", subtitle: "आपले प्रिय मित्र",
+      lesson: "गाय दूध देते, कुत्रा घराचे रक्षण करतो, आणि मासा पाण्यात पोहतो.",
+      story: "एका गावात गाय, कुत्रा आणि मासा राहत होते. गायीने दूध दिले, कुत्र्याने घर सांभाळले, आणि माशाने सगळ्यांना पोहायला शिकवले.",
+      quiz: [
+        { q: "दूध कोण देते?", o: ["गाय", "मासा", "कुत्रा"], a: 0 },
+        { q: "घराचे रक्षण कोण करतो?", o: ["गाय", "कुत्रा", "मासा"], a: 1 },
+        { q: "पाण्यात कोण पोहतो?", o: ["कुत्रा", "गाय", "मासा"], a: 2 } ] }
+  ]
+};
+
+const LANG_KEY = "balShikshaLang";
+let lang = "hi";
+try { lang = localStorage.getItem(LANG_KEY) || "hi"; } catch (e) {}
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem("balShiksha") || "{}"); } catch (e) {}
+
+function saveProgress() { try { localStorage.setItem("balShiksha", JSON.stringify(progress)); } catch (e) {} }
+function T() { return UI[lang]; }
+
+function applyStaticText() {
+  const t = T();
+  document.documentElement.lang = lang;
+  document.getElementById("appTitle").textContent = t.title;
+  document.getElementById("todayTitle").textContent = t.today;
+  document.getElementById("parentBtn").textContent = t.parent;
+  document.getElementById("privacyNote").textContent = t.privacy;
+  document.getElementById("backBtn").textContent = t.back;
+  document.getElementById("backBtn2").textContent = t.back;
+  document.getElementById("resetBtn").textContent = t.reset;
+  document.getElementById("langSel").value = lang;
+}
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+  stopSpeak();
+  applyStaticText();
+  renderHome();
+  show("home");
+}
+
+function show(id) {
+  ["home", "topic", "parent"].forEach(s => document.getElementById(s).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+function goHome() { stopSpeak(); renderHome(); show("home"); }
+
+function renderHome() {
+  const t = T();
+  const list = document.getElementById("topicList");
+  list.innerHTML = "";
+  TOPICS[lang].forEach((tp, i) => {
+    const p = progress[lang + "-" + tp.id];
+    const stars = p ? "⭐".repeat(p.stars || 0) : "";
+    const div = document.createElement("div");
+    div.className = "card topic";
+    div.innerHTML = `<div><h3>${tp.title}</h3><small>${tp.subtitle}</small></div>
+      <div style="font-size:24px">${p && p.passed ? "✅" : "▶️"}<div style="font-size:14px">${stars}</div></div>`;
+    div.onclick = () => openTopic(i);
+    list.appendChild(div);
+  });
+  const passed = TOPICS[lang].filter(tp => progress[lang + "-" + tp.id] && progress[lang + "-" + tp.id].passed).length;
+  document.getElementById("overallBar").style.width = (passed / TOPICS[lang].length * 100) + "%";
+  document.getElementById("overallText").textContent = `${passed} / ${TOPICS[lang].length} ${t.done}`;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = T().lang;
+  u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+function stopSpeak() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+let current = null, qIndex = 0, correctCount = 0;
+
+function openTopic(i) {
+  current = TOPICS[lang][i];
+  const t = T();
+  show("topic");
+  document.getElementById("quizCard").classList.add("hidden");
+  document.getElementById("resultCard").classList.add("hidden");
+  const lc = document.getElementById("lessonCard");
+  lc.classList.remove("hidden");
+  lc.innerHTML = `
+    <h2 style="margin-top:0">${current.title}</h2>
+    <p style="font-size:18px;line-height:1.6">${current.lesson}</p>
+    <p style="font-size:18px;line-height:1.6;background:#fff3d6;padding:10px;border-radius:12px">${current.story}</p>
+    <button class="btn alt" id="listenBtn"></button>
+    <button class="btn" id="startBtn"></button>`;
+  document.getElementById("listenBtn").textContent = t.listen;
+  document.getElementById("startBtn").textContent = t.startQuiz;
+  document.getElementById("listenBtn").onclick = () => speak(current.lesson + " " + current.story);
+  document.getElementById("startBtn").onclick = startQuiz;
+}
+
+function startQuiz() {
+  stopSpeak();
+  qIndex = 0; correctCount = 0;
+  document.getElementById("lessonCard").classList.add("hidden");
+  document.getElementById("quizCard").classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const t = T();
+  const q = current.quiz[qIndex];
+  const qc = document.getElementById("quizCard");
+  qc.innerHTML = `
+    <p style="color:#777">${t.q} ${qIndex + 1} ${t.of} ${current.quiz.length}</p>
+    <h3 style="font-size:20px">${q.q}</h3>
+    ${q.o.map((o, i) => `<button class="opt" onclick="answer(${i})">${o}</button>`).join("")}
+    <div class="feedback" id="fb"></div>
+    <button class="btn hidden" id="nextBtn" onclick="nextQ()"></button>`;
+  speak(q.q);
+}
+
+function answer(i) {
+  const t = T();
+  const q = current.quiz[qIndex];
+  const btns = document.querySelectorAll("#quizCard .opt");
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById("fb");
+  if (i === q.a) {
+    correctCount++;
+    btns[i].classList.add("right");
+    fb.textContent = t.cheers[Math.floor(Math.random() * t.cheers.length)];
+    fb.style.color = "#2e7d32";
+  } else {
+    btns[i].classList.add("wrong");
+    btns[q.a].classList.add("right");
+    fb.textContent = t.wrong;
+    fb.style.color = "#c62828";
+  }
+  const nb = document.getElementById("nextBtn");
+  nb.classList.remove("hidden");
+  nb.textContent = qIndex + 1 < current.quiz.length ? t.next : t.result;
+}
+
+function nextQ() {
+  qIndex++;
+  if (qIndex < current.quiz.length) renderQuestion();
+  else showResult();
+}
+
+function showResult() {
+  const t = T();
+  const total = current.quiz.length;
+  const stars = correctCount === total ? 3 : correctCount >= Math.ceil(total / 2) ? 2 : 1;
+  const passed = correctCount >= Math.ceil(total / 2);
+  const key = lang + "-" + current.id;
+  const prev = progress[key] || {};
+  progress[key] = { passed: prev.passed || passed, stars: Math.max(prev.stars || 0, stars), score: correctCount, total };
+  saveProgress();
+
+  document.getElementById("quizCard").classList.add("hidden");
+  const rc = document.getElementById("resultCard");
+  rc.classList.remove("hidden");
+  rc.innerHTML = `
+    <h2 style="margin-top:0;text-align:center">${passed ? t.passOk : t.tryAgain}</h2>
+    <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+    <p style="text-align:center;font-size:18px">${correctCount} / ${total} ${t.correct}</p>
+    <div style="text-align:center">
+      <button class="btn" id="againBtn"></button>
+      <button class="btn alt" id="homeBtn"></button>
+    </div>`;
+  document.getElementById("againBtn").textContent = t.again;
+  document.getElementById("homeBtn").textContent = t.home;
+  document.getElementById("againBtn").onclick = () => openTopic(TOPICS[lang].indexOf(current));
+  document.getElementById("homeBtn").onclick = goHome;
+}
+
+function showParent() {
+  const t = T();
+  const rows = TOPICS[lang].map(tp => {
+    const p = progress[lang + "-" + tp.id];
+    if (!p) return `<li>${tp.title}: ${t.notStarted}</li>`;
+    return `<li>${tp.title}: ${p.score}/${p.total} ${t.correct} ${p.passed ? "✅" : t.redo}</li>`;
+  }).join("");
+  document.getElementById("parentCard").innerHTML = `
+    <h3 style="margin-top:0">${t.pTitle}</h3>
+    <ul style="line-height:1.9;padding-left:20px">${rows}</ul>
+    <p style="font-size:14px;color:#777">${t.hint}</p>`;
+  renderHome();
+  show("parent");
+}
+
+function resetProgress() {
+  if (!confirm(T().confirmReset)) return;
+  progress = {};
+  saveProgress();
+  showParent();
+}
+
+applyStaticText();
+renderHome();
+show("home");
+</script>
+<script>
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }
+</script>
+</body>
+</html>
