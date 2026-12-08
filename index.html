@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bal Shiksha</title>
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
 <meta name="theme-color" content="#ff7a59">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -377,6 +378,14 @@ function resetProgress() {
 applyStaticText();
 renderHome();
 show("home");
+// Content content.json se aata hai, taaki bina code badle update ho sake.
+fetch("content.json", { cache: "no-cache" })
+  .then(r => r.json())
+  .then(j => {
+    for (const l of ["hi", "en", "mr"]) if (Array.isArray(j[l]) && j[l].length) TOPICS[l] = j[l];
+    renderHome();
+  })
+  .catch(() => {});
 </script>
 <script>
 if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }
