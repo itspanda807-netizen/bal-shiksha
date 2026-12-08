@@ -1,5 +1,5 @@
-const CACHE = "bal-shiksha-v5";
-const FILES = ["./", "./index.html", "./privacy-policy.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./extra-topics.js", "./extra-topics2.js", "./cover.html"];
+const CACHE = "bal-shiksha-v7";
+const FILES = ["./", "./index.html", "./privacy-policy.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./extra-topics.js", "./extra-topics2.js", "./content-bhasha-ganit.js", "./cover.html", "./cover-art.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
