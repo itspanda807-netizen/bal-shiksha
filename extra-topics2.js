@@ -1,3 +1,8 @@
+// Twemoji (CC-BY 4.0) SVG icons, emoji/ folder mein.
+function emojiImg(e, size) {
+  const hex = [...e].map(c => c.codePointAt(0)).filter(c => c !== 0xfe0f).map(c => c.toString(16)).join("-");
+  return `<img src="emoji/${hex}.svg" width="${size}" height="${size}" alt="${e}" style="vertical-align:middle">`;
+}
 // Alphabet, ginti, Marathi barakhadi aur comic story pages.
 
 // ---------- Comic viewer (panels wala topic) ----------
@@ -151,7 +156,7 @@ function renderGrid(sel) {
   const lc = document.getElementById("lessonCard");
   lc.classList.remove("hidden");
   const tp = gridTopic;
-  const box = sel === null ? `<p style="color:#777">${tp.hint}</p>` : tp.items[sel].ex;
+  const box = sel === null ? `<p style="color:#777">${tp.hint}</p>` : (tp.items[sel].car ? '<div id="stage"></div>' : tp.items[sel].ex);
   lc.innerHTML = `<h2 style="margin-top:0">${tp.title}</h2>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
       ${tp.items.map((it, i) => `<button onclick="tapTile(${i})" style="font-size:22px;padding:8px 0;border-radius:12px;border:2px solid ${sel === i ? '#ff7a59' : '#ccc'};background:${gridSeen.has(i) ? '#d4f8d4' : '#fff'};cursor:pointer">${it.v}<div style="font-size:11px;color:#555">${it.sub}</div></button>`).join("")}
@@ -161,8 +166,9 @@ function renderGrid(sel) {
 function tapTile(i) {
   const tp = gridTopic, it = tp.items[i];
   gridSeen.add(i);
-  speak(it.say);
+  if (!it.car) speak(it.say);
   renderGrid(i);
+  if (it.car) playCartoon(it.car, tp.lang);
   if (gridSeen.size === tp.items.length) {
     progress[tp.lang + "-" + tp.id] = { passed: true, stars: 3, score: tp.items.length, total: tp.items.length };
     saveProgress();
@@ -192,7 +198,7 @@ function buildGNum(lang, from, to) {
   const items = [];
   for (let n = from; n <= to; n++) {
     const w = gWord(lang, n);
-    const pic = "🍎".repeat(Math.min(n, 10)) + (n > 10 ? " …" : "");
+    const pic = Array.from({ length: Math.min(n, 10) }, () => emojiImg("🍎", 36)).join("") + (n > 10 ? " …" : "");
     items.push({ v: String(n), sub: w, say: w,
       ex: `<div style="font-size:26px;font-weight:bold">${n} = ${w}</div><div style="font-size:26px;margin-top:6px">${pic}</div>` });
   }
@@ -215,8 +221,8 @@ const G_LET_HINT = {
 };
 function buildGLet(lang, from, to) {
   const items = G_LETTERS.slice(from, to).map(([L, e, w]) => ({
-    v: L, sub: e, say: lang === "en" ? `${L} for ${w}` : `${L}, ${w}`,
-    ex: `<div style="font-size:60px">${e}</div><div style="font-size:24px;font-weight:bold;margin-top:6px">${L} = ${w}</div>`
+    v: L, car: [L, e, w], sub: emojiImg(e, 28), say: lang === "en" ? `${L} for ${w}` : `${L}, ${w}`,
+    ex: `<div>${emojiImg(e, 96)}</div><div style="font-size:24px;font-weight:bold;margin-top:6px">${L} = ${w}</div>`
   }));
   return { id: "gl" + from, lang, icon: "🔤", color: "#fff9d6", title: `${G_LET_LABEL[lang]} ${G_LETTERS[from][0]}–${G_LETTERS[to - 1][0]}`, hint: G_LET_HINT[lang], items };
 }
