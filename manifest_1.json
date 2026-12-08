@@ -1,0 +1,16 @@
+{
+  "name": "Bal Shiksha",
+  "short_name": "Bal Shiksha",
+  "description": "Nursery se Class 2 tak bachhon ke liye Hindi, English aur Marathi mein simple padhai.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7e6",
+  "theme_color": "#ff7a59",
+  "lang": "hi",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
